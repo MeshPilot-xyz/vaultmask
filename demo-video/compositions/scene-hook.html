@@ -1,0 +1,90 @@
+<template>
+  <style>
+    #root {
+      width: 100%;
+      height: 100%;
+      background: #090d16;
+      color: #f8fafc;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 110px 190px;
+      gap: 32px;
+    }
+    .hook-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 2px solid #ef4444;
+      color: #fca5a5;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .hook-title {
+      font-size: 62px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+    .hook-ticket {
+      background: #111827;
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 20px;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .hook-meta {
+      font-size: 28px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .hook-line {
+      font-family: monospace;
+      font-size: 31px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .hook-leak {
+      background: rgba(239, 68, 68, 0.24);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .hook-safe {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+  </style>
+  <div id="root" data-composition-id="scene-hook" data-width="1920" data-height="1080" data-duration="7">
+    <div id="hook-badge" class="hook-badge">LIVE INCIDENT · JIRA SERVICE MANAGEMENT</div>
+    <h1 id="hook-title" class="hook-title">Customers paste credit cards &amp; API keys into support tickets.</h1>
+    <div id="hook-ticket" class="hook-ticket" data-hold>
+      <div class="hook-meta">Ticket JSM-418 · Portal Comment · Just now</div>
+      <div id="hook-l1" class="hook-line">Payment failed on order <span class="hook-safe">#9876543210123456</span>.</div>
+      <div id="hook-l2" class="hook-line">Please refund card <span class="hook-leak">4111-1111-1111-1111</span> now.</div>
+      <div id="hook-l3" class="hook-line">Debug log key: <span class="hook-leak">AKIAIOSFODNN7EXAMPLE</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#hook-badge", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.1);
+    tl.fromTo("#hook-title", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.4);
+    tl.fromTo("#hook-ticket", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 1.1);
+    tl.fromTo("#hook-l1", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.4 }, 2.0);
+    tl.fromTo("#hook-l2", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45 }, 3.3);
+    tl.fromTo("#hook-l3", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45 }, 4.6);
+    tl.to({}, { duration: 0.5 }, 6.5);
+    window.__timelines["scene-hook"] = tl;
+    tl.seek(0);
+  </script>
+</template>

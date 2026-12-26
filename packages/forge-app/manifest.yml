@@ -1,0 +1,52 @@
+modules:
+  jira:adminPage:
+    - key: vaultmask-admin-page
+      title: VaultMask PII & Secret Guard
+      resource: admin-ui
+      resolver:
+        function: admin-resolver
+  trigger:
+    - key: vaultmask-issue-created
+      function: issue-event-handler
+      events:
+        - avi:jira:created:issue
+    - key: vaultmask-issue-updated
+      function: issue-event-handler
+      events:
+        - avi:jira:updated:issue
+    - key: vaultmask-comment-created
+      function: comment-event-handler
+      events:
+        - avi:jira:commented:issue
+  consumer:
+    - key: vaultmask-attachment-consumer
+      queue: vaultmask-attachment-scan
+      resolver:
+        function: attachment-scan-worker
+        method: scan-chunk
+  function:
+    - key: issue-event-handler
+      handler: index.onIssueEvent
+    - key: comment-event-handler
+      handler: index.onCommentEvent
+    - key: attachment-scan-worker
+      handler: index.onAttachmentChunk
+    - key: admin-resolver
+      handler: index.adminResolver
+
+resources:
+  - key: admin-ui
+    path: static/admin-ui
+
+# ZERO EXTERNAL EGRESS: permissions.external is intentionally omitted
+# to qualify for the "Runs on Atlassian" zero-egress trust badge.
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/f1e5ed61-b50f-47a6-9d5a-dacd2db563fe

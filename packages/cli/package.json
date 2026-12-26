@@ -1,0 +1,36 @@
+{
+  "name": "jira-secret-check",
+  "version": "0.1.0",
+  "description": "Zero-egress local CLI scanner for leaked API keys, passwords, credit cards (Luhn-validated), and PII in Jira / JSM exports and read-only JQL results.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "jira-secret-check": "./src/cli.js"
+  },
+  "exports": {
+    ".": "./src/detector.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "jira",
+    "jsm",
+    "security",
+    "pii",
+    "secret-scanner",
+    "gdpr",
+    "pci-dss",
+    "soc2",
+    "atlassian",
+    "vaultmask"
+  ],
+  "author": "MeshPilot Pte. Ltd.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MeshPilot-xyz/vaultmask"
+  }
+}

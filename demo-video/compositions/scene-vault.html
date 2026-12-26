@@ -1,0 +1,93 @@
+<template>
+  <style>
+    #root {
+      width: 100%;
+      height: 100%;
+      background: #090d16;
+      color: #f8fafc;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 110px 190px;
+      gap: 32px;
+    }
+    .vault-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 2px solid #3b82f6;
+      color: #93c5fd;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .vault-title {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+    .vault-grid {
+      display: flex;
+      gap: 32px;
+    }
+    .vault-card {
+      flex: 1;
+      background: #111827;
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .vault-card-title {
+      font-size: 34px;
+      font-weight: 700;
+      color: #6ee7b7;
+    }
+    .vault-card-body {
+      font-size: 28px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+    .vault-mono {
+      font-family: monospace;
+      font-size: 28px;
+      color: #93c5fd;
+      background: #05080f;
+      padding: 16px 20px;
+      border-radius: 12px;
+    }
+  </style>
+  <div id="root" data-composition-id="scene-vault" data-width="1920" data-height="1080" data-duration="7">
+    <div id="vault-badge" class="vault-badge">FAIL-CLOSED SAFETY · 1-CLICK ADMIN UNDO</div>
+    <h1 id="vault-title" class="vault-title">30-Day Encrypted Undo Vault + GDPR Receipts.</h1>
+    <div class="vault-grid" data-hold>
+      <div id="vault-c1" class="vault-card">
+        <div class="vault-card-title">30-Day AES-256-GCM Vault</div>
+        <div class="vault-card-body">Original text is encrypted inside tenant @forge/kvs before masking. One click restores false positives.</div>
+        <div id="vault-m1" class="vault-mono">TTL: 30d · ENCRYPTED</div>
+      </div>
+      <div id="vault-c2" class="vault-card">
+        <div class="vault-card-title">SHA-256 Audit Receipt</div>
+        <div class="vault-card-body">Verifiable GDPR Art. 17 &amp; SOC 2 metadata log with zero raw secrets exported.</div>
+        <div id="vault-m2" class="vault-mono">zeroEgress: true</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#vault-badge", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4 }, 0.1);
+    tl.fromTo("#vault-title", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
+    tl.fromTo("#vault-c1", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.55 }, 1.4);
+    tl.fromTo("#vault-c2", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.55 }, 2.6);
+    tl.fromTo("#vault-m1", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 3.8);
+    tl.fromTo("#vault-m2", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 4.6);
+    tl.to({}, { duration: 0.5 }, 6.5);
+    window.__timelines["scene-vault"] = tl;
+    tl.seek(0);
+  </script>
+</template>

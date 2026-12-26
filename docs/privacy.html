@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — VaultMask (MESHPILOT PTE. LTD.)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #090d16; color: #f1f5f9; line-height: 1.65; margin: 0; padding: 2.5rem 1.25rem; }
+    main { max-width: 780px; margin: 0 auto; }
+    h1, h2 { color: #ffffff; }
+    p, li { color: #cbd5e1; }
+    code { background: #1e293b; padding: 0.15rem 0.35rem; border-radius: 4px; }
+    a { color: #10b981; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="index.html">&larr; Back to VaultMask</a></p>
+    <h1>VaultMask Privacy &amp; Data Handling Policy</h1>
+    <p><strong>Effective Date:</strong> December 26, 2026 · <strong>Publisher:</strong> MESHPILOT PTE. LTD. (Singapore, UEN 202513084Z)</p>
+
+    <h2>1. Zero External Data Egress ("Runs on Atlassian")</h2>
+    <p>VaultMask for Jira &amp; JSM executes exclusively inside Atlassian's Forge serverless runtime. The app manifest intentionally omits <code>permissions.external</code>. No Jira issue descriptions, comments, attachments, usernames, or detected secrets are ever transmitted to MESHPILOT PTE. LTD. servers or any third-party AI/LLM provider.</p>
+
+    <h2>2. Data Stored Inside Your Atlassian Tenant</h2>
+    <ul>
+      <li><strong>Policy Configuration:</strong> Stored in Atlassian-hosted <code>@forge/kvs</code> inside your tenant's data-residency region.</li>
+      <li><strong>30-Day Encrypted Undo Vault:</strong> When Auto-Mask is enabled, pre-redaction text snapshots are encrypted using AES-256-GCM and stored strictly inside your tenant's <code>@forge/kvs</code> for up to 30 days, after which expired entries are purged on access/maintenance.</li>
+      <li><strong>Audit Receipts:</strong> SHA-256 metadata logs (issue key, rule IDs, timestamp—never raw secrets) remain inside your tenant storage.</li>
+    </ul>
+
+    <h2>3. Local CLI (<code>jira-secret-check</code>)</h2>
+    <p>The open-source <code>jira-secret-check</code> CLI executes 100% locally on your machine with zero telemetry and zero network calls except optional read-only requests directly to your own Jira Cloud instance when invoking <code>jql</code> mode.</p>
+
+    <h2>4. Billing &amp; Support</h2>
+    <p>Marketplace billing is processed solely by Atlassian (<code>Paid via Atlassian</code>). Support inquiries sent to <a href="mailto:security@meshpilot.xyz">security@meshpilot.xyz</a> are retained only as needed to resolve your ticket. Please never email raw secrets or unredacted customer PII to support.</p>
+  </main>
+</body>
+</html>

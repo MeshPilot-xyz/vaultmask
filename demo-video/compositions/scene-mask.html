@@ -1,0 +1,98 @@
+<template>
+  <style>
+    #root {
+      width: 100%;
+      height: 100%;
+      background: #090d16;
+      color: #f8fafc;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 110px 190px;
+      gap: 30px;
+    }
+    .mask-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 2px solid #10b981;
+      color: #6ee7b7;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .mask-title {
+      font-size: 58px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+    .mask-ticket {
+      background: #111827;
+      border: 2px solid #10b981;
+      border-radius: 20px;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .mask-meta {
+      font-size: 28px;
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+    .mask-line {
+      font-family: monospace;
+      font-size: 30px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .mask-tag {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .mask-kept {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid #60a5fa;
+      color: #bfdbfe;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .mask-note {
+      font-size: 30px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+  </style>
+  <div id="root" data-composition-id="scene-mask" data-width="1920" data-height="1080" data-duration="8">
+    <div id="mask-badge" class="mask-badge">VAULTMASK · RUNS ON ATLASSIAN · ZERO EGRESS</div>
+    <h1 id="mask-title" class="mask-title">Checksum-verified masking inside Atlassian Forge.</h1>
+    <div id="mask-ticket" class="mask-ticket" data-hold>
+      <div class="mask-meta">Ticket JSM-418 · Auto-Masked · Zero Data Left Atlassian</div>
+      <div id="mask-l1" class="mask-line">Order <span class="mask-kept">#9876543210123456</span> untouched (not a card)</div>
+      <div id="mask-l2" class="mask-line">Card: <span class="mask-tag">[REDACTED:CREDIT_CARD_LUHN]</span></div>
+      <div id="mask-l3" class="mask-line">Key: <span class="mask-tag">[REDACTED:AWS_ACCESS_KEY]</span></div>
+    </div>
+    <div id="mask-note" class="mask-note">No external AI prompts. No noisy regex breaking order IDs.</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#mask-badge", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4 }, 0.1);
+    tl.fromTo("#mask-title", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 0.45);
+    tl.fromTo("#mask-ticket", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.5 }, 1.2);
+    tl.fromTo("#mask-l1", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45 }, 2.1);
+    tl.fromTo("#mask-l2", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45 }, 3.2);
+    tl.fromTo("#mask-l3", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45 }, 4.3);
+    tl.fromTo("#mask-note", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5 }, 5.4);
+    tl.to({}, { duration: 0.5 }, 7.5);
+    window.__timelines["scene-mask"] = tl;
+    tl.seek(0);
+  </script>
+</template>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VaultMask PII &amp; Secret Guard</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <div class="badge">Runs on Atlassian · Zero External Egress</div>
+        <h1>VaultMask — PII &amp; Secret Guard</h1>
+        <p class="sub">Deterministic secret &amp; checksum-verified PII masking inside Atlassian Forge with a 30-day AES-256-GCM Undo Vault.</p>
+      </div>
+      <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+    </div>
+
+    <div id="status-banner" class="status hidden" role="status"></div>
+
+    <div class="card">
+      <h2>Protection Mode</h2>
+      <p class="note">
+        <strong>Dry-Run Preview</strong> scans incoming Jira/JSM tickets without modifying live text.
+        <strong>Auto-Mask</strong> encrypts the original text into your 30-day tenant Undo Vault first, then masks detected secrets and Luhn-verified credit cards.
+      </p>
+      <div class="row">
+        <button id="mode-dry-run" class="btn" type="button">Dry-Run Preview (Safe Default)</button>
+        <button id="mode-auto-mask" class="btn" type="button">Auto-Mask Active</button>
+        <span id="mode-indicator" class="pill">Loading…</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>30-Day Encrypted Undo Vault</h2>
+      <p class="note">Every auto-masked field or comment is encrypted with AES-256-GCM inside your tenant's <code>@forge/kvs</code>. Click <strong>Restore</strong> within 30 days to undo any false positive.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Issue</th>
+              <th>Target</th>
+              <th>Rules Matched</th>
+              <th>Masked At</th>
+              <th>Expires</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="vault-tbody">
+            <tr><td colspan="6" class="empty">Loading vault entries…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Platform Disclosure (JRACLOUD-78612)</h2>
+      <p class="note">Jira Cloud REST API v3 does not allow third-party apps to edit immutable issue changelog history. VaultMask masks live descriptions, comments, and supported text/log/CSV/JSON/text-PDF attachments and generates SHA-256 GDPR Article 17 receipts.</p>
+    </div>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

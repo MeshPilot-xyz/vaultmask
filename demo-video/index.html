@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #090d16;
+        --font-display: sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="vaultmask-demo"
+      data-start="0"
+      data-duration="28"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="scene-hook"
+        class="clip scene-host"
+        data-composition-id="scene-hook"
+        data-start="0"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-composition-src="compositions/scene-hook.html"
+      ></div>
+      <div
+        id="scene-mask"
+        class="clip scene-host"
+        data-composition-id="scene-mask"
+        data-start="7"
+        data-duration="8"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-composition-src="compositions/scene-mask.html"
+      ></div>
+      <div
+        id="scene-vault"
+        class="clip scene-host"
+        data-composition-id="scene-vault"
+        data-start="15"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-composition-src="compositions/scene-vault.html"
+      ></div>
+      <div
+        id="scene-cta"
+        class="clip scene-host"
+        data-composition-id="scene-cta"
+        data-start="22"
+        data-duration="6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-composition-src="compositions/scene-cta.html"
+      ></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: 28 }, 0);
+      window.__timelines["vaultmask-demo"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

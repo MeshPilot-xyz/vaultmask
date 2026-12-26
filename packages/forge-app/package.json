@@ -1,0 +1,24 @@
+{
+  "name": "vaultmask-jira-forge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VaultMask — Runs on Atlassian zero-egress PII & Secret Guard for Jira Cloud & JSM with 30-day encrypted KVS Undo Vault.",
+  "license": "PROPRIETARY",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/bridge": "^7.5.1",
+    "@forge/events": "^2.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/resolver": "^1.6.0"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.2.0"
+  }
+}

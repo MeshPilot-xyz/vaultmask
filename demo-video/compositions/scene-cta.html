@@ -1,0 +1,73 @@
+<template>
+  <style>
+    #root {
+      width: 100%;
+      height: 100%;
+      background: #090d16;
+      color: #f8fafc;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 110px 190px;
+      gap: 32px;
+    }
+    .cta-brand {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+    .cta-accent {
+      color: #10b981;
+    }
+    .cta-sub {
+      font-size: 34px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .cta-cli {
+      background: #05080f;
+      border: 2px solid #10b981;
+      border-radius: 16px;
+      padding: 32px 40px;
+      font-family: monospace;
+      font-size: 34px;
+      color: #6ee7b7;
+    }
+    .cta-row {
+      display: flex;
+      gap: 24px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .cta-pill {
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      padding: 16px 26px;
+      border-radius: 12px;
+    }
+  </style>
+  <div id="root" data-composition-id="scene-cta" data-width="1920" data-height="1080" data-duration="6">
+    <div id="cta-brand" class="cta-brand">Vault<span class="cta-accent">Mask</span> for Jira &amp; JSM</div>
+    <div id="cta-sub" class="cta-sub">Audit your Jira export locally in 30s — MIT open-source, zero egress:</div>
+    <div id="cta-cli" class="cta-cli" data-hold>$ npx jira-secret-check scan ./jira-export.json</div>
+    <div id="cta-row" class="cta-row">
+      <div class="cta-pill">Free ≤10 Users</div>
+      <div class="cta-pill">Team $390/yr</div>
+      <div class="cta-pill">Runs on Atlassian</div>
+      <div class="cta-pill">vaultmask.meshpilot.xyz</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#cta-brand", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 0.15);
+    tl.fromTo("#cta-sub", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45 }, 1.0);
+    tl.fromTo("#cta-cli", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.5 }, 2.0);
+    tl.fromTo("#cta-row", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 3.2);
+    tl.to({}, { duration: 0.5 }, 5.5);
+    window.__timelines["scene-cta"] = tl;
+    tl.seek(0);
+  </script>
+</template>
