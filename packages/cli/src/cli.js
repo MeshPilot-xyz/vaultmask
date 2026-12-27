@@ -249,8 +249,14 @@ async function main() {
   process.exit(summary.totalFindings > 0 ? 1 : 0);
 }
 
-const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url));
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+  }
+})();
 if (isDirectRun) {
   main().catch((err) => {
     console.error(`Error: ${err.message}`);
