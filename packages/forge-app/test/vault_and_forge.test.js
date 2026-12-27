@@ -101,7 +101,7 @@ test("attachment filter accepts text/log/CSV/PDF and rejects binary images in v1
   assert.equal(isSupportedTextAttachment("card_photo.jpg"), false);
 });
 
-test("GDPR audit receipt includes SHA-256 digest and JRACLOUD-78612 disclosure", () => {
+test("Redaction audit log includes SHA-256 digest and JRACLOUD-78612 disclosure", () => {
   const receipt = buildAuditReceipt({
     tenantId: "cloud-123",
     issueKey: "JSM-88",

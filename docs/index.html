@@ -163,7 +163,7 @@
           <ul class="list">
             <li>Up to 75 Jira / JSM users</li>
             <li>Text, log, CSV, JSON &amp; text-PDF scanning</li>
-            <li>SHA-256 GDPR Art. 17 erasure receipts</li>
+            <li>SHA-256 Redaction Audit Logs</li>
             <li>Multi-project policy scoping</li>
           </ul>
         </div>
@@ -183,7 +183,7 @@
     <section id="disclosure">
       <h2>Transparent Engineering &amp; Platform Disclosures</h2>
       <div class="callout">
-        <p style="margin-top:0;"><strong>Jira Cloud Changelog Immutability (<code>JRACLOUD-78612</code>):</strong> Jira Cloud's REST API v3 does not allow third-party apps to edit or delete immutable issue changelog history entries. VaultMask masks live issue descriptions, comments, and supported text attachments, logs a SHA-256 GDPR Article 17 erasure receipt, and provides an optional clone-and-delete DSAR guide with link warnings. If you require database-level Jira history redaction, Atlassian Guard Premium is required.</p>
+        <p style="margin-top:0;"><strong>Jira Cloud Changelog Immutability (<code>JRACLOUD-78612</code>) &amp; Residual Exposure:</strong> VaultMask provides <strong>continuous JSM exposure containment</strong>, not comprehensive GDPR Article 17 erasure. Jira Cloud's REST API v3 does not allow third-party apps to edit or delete immutable issue changelog history entries, and pre-redaction snapshots remain encrypted in your tenant Undo Vault for up to 30 days (unless purged immediately). VaultMask masks live issue descriptions, comments, and supported text attachments, logs a SHA-256 <strong>Redaction Audit Log</strong>, and provides an optional clone-and-delete guidance checklist with link warnings. Leaked API keys/secrets should still be rotated, and database-level Jira history redaction requires Atlassian Guard Premium.</p>
         <p style="margin-bottom:0;"><strong>Attachment Scope (v1):</strong> To maintain strict <code>Runs on Atlassian</code> zero-egress compliance and predictable Forge execution speed, v1 scans plain text, <code>.log</code>, <code>.csv</code>, <code>.json</code>, <code>.env</code>, <code>.xml</code>, and text-layer PDFs. Binary image/screenshot OCR is intentionally excluded from v1.</p>
       </div>
     </section>

@@ -1,5 +1,5 @@
 /**
- * VaultMask Core Redaction, Attachment Queue & GDPR Receipt Pipeline
+ * VaultMask Core Redaction, Attachment Queue & Redaction Audit Log Pipeline
  * Zero external egress. Dry-Run Preview enabled by default.
  */
 
@@ -93,12 +93,12 @@ export async function processTicketContent({
 }
 
 /**
- * Generate an immutable SHA-256 GDPR Article 17 / SOC 2 Erasure Receipt.
- * Transparently discloses Jira Cloud changelog immutability (JRACLOUD-78612).
+ * Generate an immutable SHA-256 Redaction Audit Log entry.
+ * Transparently discloses Jira Cloud changelog immutability (JRACLOUD-78612) and residual exposure.
  */
 export function buildAuditReceipt({ tenantId, issueKey, targetType, targetId, findings, vaultedEntryId, timestamp = new Date().toISOString() }) {
   const payload = {
-    schemaVersion: "vaultmask.receipt.v1",
+    schemaVersion: "vaultmask.redaction_log.v1",
     tenantId,
     issueKey,
     targetType,
@@ -109,7 +109,7 @@ export function buildAuditReceipt({ tenantId, issueKey, targetType, targetId, fi
     vaultedEntryId,
     zeroEgressVerified: true,
     jiraCloudChangelogDisclosure:
-      "Jira Cloud REST API v3 does not permit third-party apps to edit or delete immutable issue changelog entries (JRACLOUD-78612). VaultMask masks live fields, comments, and supported text attachments and records this verifiable erasure receipt.",
+      "VaultMask provides continuous JSM exposure containment, not comprehensive GDPR Article 17 erasure. Jira Cloud REST API v3 does not permit third-party apps to edit or delete immutable issue changelog entries (JRACLOUD-78612), and pre-redaction snapshots remain encrypted in tenant Undo Vault storage for up to 30 days unless purged immediately. Leaked credentials should still be rotated.",
   };
   const sha256 = crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   return { ...payload, sha256 };

@@ -28,6 +28,6 @@ npx jira-secret-check jql \
 **VaultMask for Jira & JSM** runs **100% inside Atlassian's cloud (`Runs on Atlassian` zero-egress Forge app)**—no external servers, automatic JSM ticket & text/log/CSV/PDF attachment masking, and a **30-day encrypted Undo Vault** so false positives never wipe customer data irreversibly.
 
 - Free for up to 10 Jira/JSM users
-- Transparent disclosure: Jira Cloud's REST API does not permit third-party apps to edit immutable issue changelogs (`JRACLOUD-78612`); VaultMask masks fields/comments/attachments and exports GDPR Article 17 erasure receipts.
+- Transparent disclosure: Jira Cloud's REST API does not permit third-party apps to edit immutable issue changelogs (`JRACLOUD-78612`); VaultMask provides **continuous JSM exposure containment** by masking live fields/comments/attachments and exporting SHA-256 **Redaction Audit Logs** (leaked credentials should still be rotated).
 
 License: MIT

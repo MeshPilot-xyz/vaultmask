@@ -25,14 +25,17 @@
     <h2>2. Data Stored Inside Your Atlassian Tenant</h2>
     <ul>
       <li><strong>Policy Configuration:</strong> Stored in Atlassian-hosted <code>@forge/kvs</code> inside your tenant's data-residency region.</li>
-      <li><strong>30-Day Encrypted Undo Vault:</strong> When Auto-Mask is enabled, pre-redaction text snapshots are encrypted using AES-256-GCM and stored strictly inside your tenant's <code>@forge/kvs</code> for up to 30 days, after which expired entries are purged on access/maintenance.</li>
-      <li><strong>Audit Receipts:</strong> SHA-256 metadata logs (issue key, rule IDs, timestamp—never raw secrets) remain inside your tenant storage.</li>
+      <li><strong>30-Day Encrypted Undo Vault:</strong> When Auto-Mask is enabled, pre-redaction text snapshots are encrypted using AES-256-GCM and stored strictly inside your tenant's <code>@forge/kvs</code> for up to 30 days (unless purged earlier by an admin), after which expired entries are purged on access/maintenance.</li>
+      <li><strong>Redaction Audit Logs:</strong> SHA-256 metadata logs (issue key, rule IDs, timestamp—never raw secrets) remain inside your tenant storage.</li>
     </ul>
 
-    <h2>3. Local CLI (<code>jira-secret-check</code>)</h2>
+    <h2>3. Scope &amp; Residual Exposure Disclosure (<code>JRACLOUD-78612</code>)</h2>
+    <p>VaultMask provides <strong>continuous JSM exposure containment</strong>, not comprehensive GDPR Article 17 erasure. Jira Cloud's REST API v3 does not allow third-party apps to edit or delete immutable issue changelog history entries (<code>JRACLOUD-78612</code>). Leaked API keys, tokens, or credentials should still be rotated after masking.</p>
+
+    <h2>4. Local CLI (<code>jira-secret-check</code>)</h2>
     <p>The open-source <code>jira-secret-check</code> CLI executes 100% locally on your machine with zero telemetry and zero network calls except optional read-only requests directly to your own Jira Cloud instance when invoking <code>jql</code> mode.</p>
 
-    <h2>4. Billing &amp; Support</h2>
+    <h2>5. Billing &amp; Support</h2>
     <p>Marketplace billing is processed solely by Atlassian (<code>Paid via Atlassian</code>). Support inquiries sent to <a href="mailto:security@meshpilot.xyz">security@meshpilot.xyz</a> are retained only as needed to resolve your ticket. Please never email raw secrets or unredacted customer PII to support.</p>
   </main>
 </body>
