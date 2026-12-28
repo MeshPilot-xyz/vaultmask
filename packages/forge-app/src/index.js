@@ -14,15 +14,50 @@ import { extractTextFromAdf } from "./detector.js";
 
 const POLICY_KEY = "vaultmask:policy:v1";
 
+async function ensureJiraOk(resp, actionLabel) {
+  if (!resp || !resp.ok) {
+    const status = resp ? resp.status : "unknown";
+    const body = resp && typeof resp.text === "function" ? await resp.text() : "";
+    throw new Error(`Jira API ${actionLabel} failed (HTTP ${status}): ${body.slice(0, 200)}`);
+  }
+  return resp;
+}
+
+function buildAdfParagraph(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  return {
+    type: "doc",
+    version: 1,
+    content: lines.map((line) => ({
+      type: "paragraph",
+      content: line ? [{ type: "text", text: line }] : [],
+    })),
+  };
+}
+
 export async function onIssueEvent(event) {
+  if (event?.selfGenerated) {
+    console.log("VaultMask: skipping selfGenerated issue event");
+    return { status: "skipped_self_generated" };
+  }
   const issueKey = event?.issue?.key;
   if (!issueKey) return;
 
   const policy = (await kvs.get(POLICY_KEY)) || DEFAULT_POLICY;
-  const descriptionText = extractTextFromAdf(event?.issue?.fields?.description);
+  let rawDescription = event?.issue?.fields?.description;
+  if (!rawDescription) {
+    const resp = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=description`, {
+      headers: { Accept: "application/json" },
+    });
+    if (resp.ok) {
+      const issueData = await resp.json();
+      rawDescription = issueData?.fields?.description;
+    }
+  }
+  const descriptionText = extractTextFromAdf(rawDescription);
   if (!descriptionText) return;
 
-  return processTicketContent({
+  const result = await processTicketContent({
     issueKey,
     targetType: "description",
     targetId: issueKey,
@@ -30,33 +65,46 @@ export async function onIssueEvent(event) {
     policy,
     kvStore: kvs,
     applyMutation: async (redactedText) => {
-      await asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, {
+      const resp = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fields: {
-            description: {
-              type: "doc",
-              version: 1,
-              content: [{ type: "paragraph", content: [{ type: "text", text: redactedText }] }],
-            },
+            description: buildAdfParagraph(redactedText),
           },
         }),
       });
+      await ensureJiraOk(resp, `PUT issue ${issueKey}`);
     },
   });
+  console.log(JSON.stringify({ event: "onIssueEvent", issueKey, status: result.status, findings: result.findings?.length || 0 }));
+  return result;
 }
 
 export async function onCommentEvent(event) {
+  if (event?.selfGenerated) {
+    console.log("VaultMask: skipping selfGenerated comment event");
+    return { status: "skipped_self_generated" };
+  }
   const issueKey = event?.issue?.key;
   const commentId = event?.comment?.id;
   if (!issueKey || !commentId) return;
 
   const policy = (await kvs.get(POLICY_KEY)) || DEFAULT_POLICY;
-  const commentText = extractTextFromAdf(event?.comment?.body);
+  let rawBody = event?.comment?.body;
+  if (!rawBody) {
+    const resp = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
+      headers: { Accept: "application/json" },
+    });
+    if (resp.ok) {
+      const commentData = await resp.json();
+      rawBody = commentData?.body;
+    }
+  }
+  const commentText = extractTextFromAdf(rawBody);
   if (!commentText) return;
 
-  return processTicketContent({
+  const result = await processTicketContent({
     issueKey,
     targetType: "comment",
     targetId: commentId,
@@ -64,19 +112,18 @@ export async function onCommentEvent(event) {
     policy,
     kvStore: kvs,
     applyMutation: async (redactedText) => {
-      await asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
+      const resp = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          body: {
-            type: "doc",
-            version: 1,
-            content: [{ type: "paragraph", content: [{ type: "text", text: redactedText }] }],
-          },
+          body: buildAdfParagraph(redactedText),
         }),
       });
+      await ensureJiraOk(resp, `PUT comment ${issueKey}/${commentId}`);
     },
   });
+  console.log(JSON.stringify({ event: "onCommentEvent", issueKey, commentId, status: result.status, findings: result.findings?.length || 0 }));
+  return result;
 }
 
 export async function onAttachmentChunk({ payload }) {
@@ -117,33 +164,36 @@ resolver.define("restoreEntry", async ({ payload }) => {
   const vault = new UndoVault(kvs);
   const restored = await vault.restoreSnapshot(entryId);
   if (restored.targetType === "comment") {
-    await asApp().requestJira(route`/rest/api/3/issue/${restored.issueKey}/comment/${restored.targetId}`, {
+    const resp = await asApp().requestJira(route`/rest/api/3/issue/${restored.issueKey}/comment/${restored.targetId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        body: {
-          type: "doc",
-          version: 1,
-          content: [{ type: "paragraph", content: [{ type: "text", text: restored.originalText }] }],
-        },
+        body: buildAdfParagraph(restored.originalText),
       }),
     });
+    await ensureJiraOk(resp, `restore comment ${restored.issueKey}/${restored.targetId}`);
   } else if (restored.targetType === "description") {
-    await asApp().requestJira(route`/rest/api/3/issue/${restored.issueKey}`, {
+    const resp = await asApp().requestJira(route`/rest/api/3/issue/${restored.issueKey}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fields: {
-          description: {
-            type: "doc",
-            version: 1,
-            content: [{ type: "paragraph", content: [{ type: "text", text: restored.originalText }] }],
-          },
+          description: buildAdfParagraph(restored.originalText),
         },
       }),
     });
+    await ensureJiraOk(resp, `restore issue ${restored.issueKey}`);
   }
+  console.log(JSON.stringify({ event: "restoreEntry", issueKey: restored.issueKey, targetType: restored.targetType }));
   return { restored: true, issueKey: restored.issueKey, targetType: restored.targetType };
+});
+
+resolver.define("purgeEntry", async ({ payload }) => {
+  const entryId = payload?.entryId;
+  const vault = new UndoVault(kvs);
+  const res = await vault.purgeSnapshot(entryId);
+  console.log(JSON.stringify({ event: "purgeEntry", entryId }));
+  return res;
 });
 
 export const adminResolver = resolver.getDefinitions();

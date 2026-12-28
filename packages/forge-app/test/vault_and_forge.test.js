@@ -91,6 +91,22 @@ test("auto_mask encrypts original snapshot in 30-day KVS Undo Vault and restores
       }),
     /expired after 30 days/,
   );
+
+  // Immediate purge permanently deletes the snapshot and removes it from the index
+  const kv2 = createMemoryKv();
+  const res2 = await processTicketContent({
+    issueKey: "JSM-89",
+    targetType: "description",
+    targetId: "JSM-89",
+    text: original,
+    policy: { mode: "auto_mask" },
+    kvStore: kv2,
+    nowMs: baseTime,
+  });
+  const vault2 = new UndoVault(kv2);
+  await vault2.purgeSnapshot(res2.vaultedEntryId);
+  assert.equal(await kv2.get(`vaultmask:entry:${res2.vaultedEntryId}`), undefined);
+  assert.equal((await vault2.listEntries()).length, 0);
 });
 
 test("attachment filter accepts text/log/CSV/PDF and rejects binary images in v1", () => {

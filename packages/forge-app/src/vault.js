@@ -112,6 +112,14 @@ export class UndoVault {
     };
   }
 
+  async purgeSnapshot(entryId) {
+    await this.kv.delete(`${ENTRY_PREFIX}${entryId}`);
+    const index = (await this.kv.get(INDEX_STORAGE_ID)) || [];
+    const filtered = index.filter((item) => item.entryId !== entryId);
+    await this.kv.set(INDEX_STORAGE_ID, filtered);
+    return { entryId, purged: true };
+  }
+
   async listEntries() {
     return (await this.kv.get(INDEX_STORAGE_ID)) || [];
   }

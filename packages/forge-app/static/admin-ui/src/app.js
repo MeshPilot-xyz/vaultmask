@@ -87,6 +87,26 @@ function renderEntries(entries) {
       actionTd.appendChild(btn);
     }
 
+    const purgeBtn = document.createElement("button");
+    purgeBtn.type = "button";
+    purgeBtn.className = "btn";
+    purgeBtn.style.marginLeft = "6px";
+    purgeBtn.textContent = "Purge Now";
+    purgeBtn.addEventListener("click", async () => {
+      purgeBtn.disabled = true;
+      purgeBtn.textContent = "Purging…";
+      try {
+        await invoke("purgeEntry", { entryId: entry.entryId });
+        showStatus(`Permanently purged Undo Vault snapshot for ${entry.issueKey}.`);
+        await loadDashboard();
+      } catch (err) {
+        showStatus(`Purge failed: ${err?.message || err}`, true);
+        purgeBtn.disabled = false;
+        purgeBtn.textContent = "Purge Now";
+      }
+    });
+    actionTd.appendChild(purgeBtn);
+
     tr.appendChild(actionTd);
     vaultTbody.appendChild(tr);
   }
