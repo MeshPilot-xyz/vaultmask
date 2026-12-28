@@ -10,20 +10,24 @@ modules:
       function: issue-event-handler
       events:
         - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
     - key: vaultmask-issue-updated
       function: issue-event-handler
       events:
         - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
     - key: vaultmask-comment-created
       function: comment-event-handler
       events:
         - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
   consumer:
     - key: vaultmask-attachment-consumer
       queue: vaultmask-attachment-scan
-      resolver:
-        function: attachment-scan-worker
-        method: scan-chunk
+      function: attachment-scan-worker
   function:
     - key: issue-event-handler
       handler: index.onIssueEvent

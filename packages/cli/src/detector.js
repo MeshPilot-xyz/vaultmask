@@ -105,8 +105,11 @@ export function shannonEntropy(str) {
 
 export function maskValue(raw) {
   if (!raw) return "[REDACTED]";
-  const trimmed = raw.trim();
-  if (trimmed.length <= 8) return "[REDACTED]";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "[REDACTED]";
+  if (trimmed.length <= 6) return "******";
+  if (trimmed.length <= 12) return "*".repeat(trimmed.length - 3) + trimmed.slice(-3);
+  if (trimmed.length <= 16) return "*".repeat(trimmed.length - 4) + trimmed.slice(-4);
   return `${trimmed.slice(0, 4)}${"*".repeat(Math.min(12, trimmed.length - 8))}${trimmed.slice(-4)}`;
 }
 
@@ -151,7 +154,7 @@ const DEFAULT_RULES = [
     category: "SECRET",
     severity: "CRITICAL",
     label: "PEM Private Key Block",
-    regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]{10,4000}?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
+    regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]{10,16384}?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
   },
   {
     id: "database_uri_credentials",
@@ -224,7 +227,7 @@ const DEFAULT_RULES = [
 export function scanText(text, options = {}) {
   if (typeof text !== "string" || text.length === 0) return [];
   const allowlist = (options.allowlist || []).map((pat) =>
-    pat instanceof RegExp ? pat : new RegExp(pat, "i"),
+    pat instanceof RegExp ? new RegExp(pat.source, pat.flags.replace(/[gy]/g, "")) : new RegExp(pat, "i"),
   );
   const disabledRules = new Set(options.disabledRules || []);
   const includeRaw = Boolean(options.includeRaw);
@@ -254,7 +257,7 @@ export function scanText(text, options = {}) {
         label: rule.label,
         start,
         end,
-        maskedPreview: maskValue(raw),
+        maskedPreview: maskValue(rule.id === "generic_secret_assignment" ? match[1] || raw : raw),
       };
       if (includeRaw) item.raw = raw;
       findings.push(item);
@@ -293,20 +296,78 @@ export function redactText(text, options = {}) {
   return { redactedText: out, findings, changed: true };
 }
 
+const INLINE_CONTAINER_TYPES = new Set(["paragraph", "heading", "codeBlock"]);
+const CARD_NODE_TYPES = new Set(["inlineCard", "blockCard", "embedCard"]);
+
 /**
  * Extract plain text from Jira Cloud Atlassian Document Format (ADF) nodes recursively.
  */
 export function extractTextFromAdf(node) {
   if (!node) return "";
   if (typeof node === "string") return node;
-  if (Array.isArray(node)) return node.map(extractTextFromAdf).filter(Boolean).join("\n");
-  if (typeof node === "object") {
+
+  const collectInline = (curr, hrefs) => {
+    if (!curr) return "";
+    if (typeof curr === "string") return curr;
+    if (Array.isArray(curr)) return curr.map((c) => collectInline(c, hrefs)).join("");
+    if (typeof curr !== "object") return "";
+    if (curr.type === "hardBreak") return "\n";
+
+    let out = "";
+    if (CARD_NODE_TYPES.has(curr.type) && typeof curr.attrs?.url === "string") {
+      out += ` ${curr.attrs.url} `;
+    }
+    if (typeof curr.text === "string") out += curr.text;
+    if (Array.isArray(curr.marks)) {
+      for (const mark of curr.marks) {
+        if (typeof mark?.attrs?.href === "string" && mark.attrs.href) {
+          hrefs.push(mark.attrs.href);
+        }
+      }
+    }
+    if (Array.isArray(curr.content)) {
+      out += curr.content.map((c) => collectInline(c, hrefs)).join("");
+    }
+    return out;
+  };
+
+  const extractBlock = (curr) => {
+    if (!curr) return "";
+    if (typeof curr === "string") return curr;
+    if (Array.isArray(curr)) return curr.map(extractBlock).filter(Boolean).join("\n");
+    if (typeof curr !== "object") return "";
+    if (curr.type === "hardBreak") return "\n";
+
+    if (INLINE_CONTAINER_TYPES.has(curr.type)) {
+      const hrefs = [];
+      const inlineText = collectInline(curr.content || [], hrefs);
+      const base = typeof curr.text === "string" ? curr.text + inlineText : inlineText;
+      const parts = [];
+      if (base) parts.push(base);
+      for (const href of hrefs) parts.push(href);
+      return parts.join("\n");
+    }
+
     const parts = [];
-    if (typeof node.text === "string") parts.push(node.text);
-    if (Array.isArray(node.content)) parts.push(extractTextFromAdf(node.content));
+    if (CARD_NODE_TYPES.has(curr.type) && typeof curr.attrs?.url === "string") {
+      parts.push(` ${curr.attrs.url} `);
+    }
+    if (typeof curr.text === "string") parts.push(curr.text);
+    if (Array.isArray(curr.marks)) {
+      for (const mark of curr.marks) {
+        if (typeof mark?.attrs?.href === "string" && mark.attrs.href) {
+          parts.push(mark.attrs.href);
+        }
+      }
+    }
+    if (Array.isArray(curr.content)) {
+      const childText = extractBlock(curr.content);
+      if (childText) parts.push(childText);
+    }
     return parts.filter(Boolean).join("\n");
-  }
-  return "";
+  };
+
+  return extractBlock(node);
 }
 
 export { DEFAULT_RULES };

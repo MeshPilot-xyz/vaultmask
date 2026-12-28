@@ -10,6 +10,8 @@ import path from "node:path";
 import { extractTextFromAdf, scanText } from "./detector.js";
 
 const SCAN_EXTENSIONS = new Set([".json", ".txt", ".log", ".csv", ".md", ".env", ".xml", ".yml", ".yaml"]);
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const BINARY_PROBE_BYTES = 4096;
 
 function printHelp() {
   console.log(`
@@ -52,8 +54,17 @@ function parseArgs(argv) {
       args.token = argv[++i];
     } else if (token === "--query" && argv[i + 1]) {
       args.query = argv[++i];
-    } else if (token === "--max" && argv[i + 1]) {
-      args.max = Math.max(1, Math.min(1000, Number(argv[++i]) || 100));
+    } else if (token === "--max") {
+      const rawMax = argv[i + 1];
+      if (!rawMax || !/^[1-9]\d*$/.test(rawMax)) {
+        throw new Error(`Invalid --max value: ${rawMax ?? "(missing)"}`);
+      }
+      const parsedMax = Number(rawMax);
+      if (parsedMax < 1 || parsedMax > 10000) {
+        throw new Error(`Invalid --max value: ${rawMax} (must be between 1 and 10000)`);
+      }
+      args.max = parsedMax;
+      i += 1;
     } else if (!args.command) {
       args.command = token;
     } else if (!args.target) {
@@ -87,19 +98,63 @@ function scanJiraIssueObject(issue, sourceLabel, options) {
 }
 
 function collectFiles(targetPath) {
-  const stat = fs.statSync(targetPath);
-  if (stat.isFile()) return [targetPath];
+  const targetLstat = fs.lstatSync(targetPath);
+  const rootReal = fs.realpathSync(targetPath);
+  const rootStat = fs.statSync(rootReal);
+  if (rootStat.isFile()) return [rootReal];
+  if (!rootStat.isDirectory() && !targetLstat.isDirectory()) return [];
+
   const files = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      const isEnvFile = entry.name === ".env" || entry.name.startsWith(".env.");
+      if ((!isEnvFile && entry.name.startsWith(".")) || entry.name === "node_modules") continue;
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (SCAN_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(full);
+      if (entry.isSymbolicLink()) {
+        let real;
+        let st;
+        try {
+          real = fs.realpathSync(full);
+          st = fs.statSync(real);
+        } catch {
+          continue;
+        }
+        if (real !== rootReal && !real.startsWith(rootReal + path.sep)) continue;
+        if (!st.isFile()) continue;
+        if (isEnvFile || SCAN_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+          files.push(real);
+        }
+        continue;
+      }
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && (isEnvFile || SCAN_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))) {
+        files.push(full);
+      }
     }
   };
-  walk(targetPath);
+  walk(rootReal);
   return files;
+}
+
+function isBinaryOrOversizedFile(file) {
+  let st;
+  try {
+    st = fs.statSync(file);
+  } catch {
+    return true;
+  }
+  if (!st.isFile() || st.size > MAX_FILE_BYTES) return true;
+  const probeLen = Math.min(BINARY_PROBE_BYTES, st.size);
+  if (probeLen === 0) return false;
+  const fd = fs.openSync(file, "r");
+  try {
+    const probe = Buffer.allocUnsafe(probeLen);
+    const bytesRead = fs.readSync(fd, probe, 0, probeLen, 0);
+    return probe.subarray(0, bytesRead).includes(0);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 export function scanLocalPath(targetPath, options = {}) {
@@ -108,6 +163,7 @@ export function scanLocalPath(targetPath, options = {}) {
   let itemsScanned = 0;
 
   for (const file of files) {
+    if (isBinaryOrOversizedFile(file)) continue;
     const content = fs.readFileSync(file, "utf8");
     const ext = path.extname(file).toLowerCase();
     const rel = path.relative(process.cwd(), file) || path.basename(file);
@@ -115,11 +171,16 @@ export function scanLocalPath(targetPath, options = {}) {
     if (ext === ".json") {
       try {
         const parsed = JSON.parse(content);
+        const isSingleIssue =
+          parsed &&
+          typeof parsed === "object" &&
+          ((parsed.fields && typeof parsed.fields === "object" && (typeof parsed.key === "string" || typeof parsed.id === "string")) ||
+            (Array.isArray(parsed.comments) && typeof parsed.key === "string"));
         const issues = Array.isArray(parsed)
           ? parsed
-          : Array.isArray(parsed.issues)
+          : parsed && Array.isArray(parsed.issues)
             ? parsed.issues
-            : parsed.fields || parsed.description || parsed.comment
+            : isSingleIssue
               ? [parsed]
               : null;
         if (issues) {
@@ -143,32 +204,100 @@ export function scanLocalPath(targetPath, options = {}) {
   return { mode: "local", target: targetPath, filesScanned: files.length, itemsScanned, findings };
 }
 
+async function fetchWithRetry(url, init, { maxRetries = 3 } = {}) {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await fetch(url, init);
+    if ((response.status === 429 || response.status === 503) && attempt < maxRetries) {
+      const headerVal = response.headers.get("retry-after");
+      let delaySec = headerVal !== null && headerVal !== "" ? Number(headerVal) : Number.NaN;
+      if (!Number.isFinite(delaySec) || delaySec < 0) {
+        delaySec = 0.2;
+      }
+      delaySec = Math.min(delaySec, 10);
+      await new Promise((resolve) => setTimeout(resolve, Math.round(delaySec * 1000)));
+      continue;
+    }
+    return response;
+  }
+}
+
+async function fetchAllComments(baseUrl, issueKey, headers) {
+  const allComments = [];
+  let startAt = 0;
+  const pageSize = 100;
+  while (true) {
+    const url = `${baseUrl}/rest/api/3/issue/${encodeURIComponent(issueKey)}/comment?startAt=${startAt}&maxResults=${pageSize}`;
+    const response = await fetchWithRetry(url, {
+      method: "GET",
+      headers: {
+        Authorization: headers.Authorization,
+        Accept: "application/json",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`Jira API comment fetch returned HTTP ${response.status} for ${issueKey}: ${await response.text()}`);
+    }
+    const payload = await response.json();
+    const comments = Array.isArray(payload.comments) ? payload.comments : [];
+    allComments.push(...comments);
+    const total = typeof payload.total === "number" ? payload.total : allComments.length;
+    if (comments.length === 0 || allComments.length >= total) break;
+    startAt = (typeof payload.startAt === "number" ? payload.startAt : startAt) + comments.length;
+  }
+  return allComments;
+}
+
 async function scanLiveJql(args) {
   if (!args.url || !args.email || !args.token) {
     throw new Error("jql mode requires --url, --email, and --token (read-only Jira Cloud API token).");
   }
   const auth = Buffer.from(`${args.email}:${args.token}`).toString("base64");
+  const headers = {
+    Authorization: `Basic ${auth}`,
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  };
   const endpoint = `${args.url}/rest/api/3/search/jql`;
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${auth}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  const allIssues = [];
+  let nextPageToken;
+
+  while (allIssues.length < args.max) {
+    const remaining = args.max - allIssues.length;
+    const bodyObj = {
       jql: args.query,
-      maxResults: args.max,
+      maxResults: Math.min(100, remaining),
       fields: ["summary", "description", "comment"],
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(`Jira API returned HTTP ${response.status}: ${await response.text()}`);
+    };
+    if (nextPageToken) bodyObj.nextPageToken = nextPageToken;
+
+    const response = await fetchWithRetry(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(bodyObj),
+    });
+    if (!response.ok) {
+      throw new Error(`Jira API returned HTTP ${response.status}: ${await response.text()}`);
+    }
+    const payload = await response.json();
+    const batch = Array.isArray(payload.issues) ? payload.issues : [];
+    if (batch.length === 0) break;
+    allIssues.push(...batch);
+    if (payload.isLast === true || !payload.nextPageToken) break;
+    nextPageToken = payload.nextPageToken;
   }
-  const payload = await response.json();
-  const issues = payload.issues || [];
+
+  const issues = allIssues.slice(0, args.max);
   const findings = [];
   for (const issue of issues) {
+    const embeddedCount = issue.fields?.comment?.comments?.length || 0;
+    const totalComments = issue.fields?.comment?.total || 0;
+    if (issue.key && totalComments > embeddedCount) {
+      const fullComments = await fetchAllComments(args.url, issue.key, headers);
+      if (!issue.fields) issue.fields = {};
+      if (!issue.fields.comment) issue.fields.comment = {};
+      issue.fields.comment.comments = fullComments;
+      issue.fields.comment.total = fullComments.length;
+    }
     findings.push(...scanJiraIssueObject(issue, issue.key || "ISSUE", { allowlist: args.allowlist }));
   }
   return { mode: "jql", target: args.url, filesScanned: 0, itemsScanned: issues.length, findings };
@@ -202,6 +331,7 @@ function renderHuman(summary) {
 }
 
 function renderMarkdown(summary) {
+  const escapeCell = (val) => String(val ?? "").replace(/\|/g, "\\|");
   const lines = [
     `# Jira Secret & PII Audit Summary (jira-secret-check)`,
     ``,
@@ -210,7 +340,9 @@ function renderMarkdown(summary) {
     ``,
     `| Severity | Type | Location | Masked Preview |`,
     `|---|---|---|---|`,
-    ...summary.findings.map((f) => `| ${f.severity} | ${f.label} | \`${f.source}\` | \`${f.maskedPreview}\` |`),
+    ...summary.findings.map(
+      (f) => `| ${escapeCell(f.severity)} | ${escapeCell(f.label)} | \`${escapeCell(f.source)}\` | \`${escapeCell(f.maskedPreview)}\` |`,
+    ),
   ];
   console.log(lines.join("\n"));
 }

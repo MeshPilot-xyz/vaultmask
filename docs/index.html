@@ -94,11 +94,11 @@
       </div>
       <div class="cli-box" aria-label="CLI example">
         <div><span class="dim">$</span> npx jira-secret-check scan ./jira-export.json</div>
-        <div class="ok">VaultMask — jira-secret-check (100% Local, Zero Egress)</div>
+        <div class="ok">VaultMask — jira-secret-check@0.1.2 (100% Local, Zero Egress)</div>
         <div>Scanned: 142 tickets | Findings: 3</div>
         <div class="crit">&nbsp;&nbsp;[CRITICAL] Credit Card Number (Luhn-Verified) @ JSM-418:comment[0] -&gt; 4111********1111</div>
         <div class="crit">&nbsp;&nbsp;[CRITICAL] AWS Access Key ID @ SUP-209:description -&gt; AKIA************MPLE</div>
-        <div class="crit">&nbsp;&nbsp;[HIGH] Singapore NRIC / FIN (Checksum-Verified) @ JSM-419:comment[1] -&gt; S123*567D</div>
+        <div class="crit">&nbsp;&nbsp;[HIGH] Singapore NRIC / FIN (Checksum-Verified) @ JSM-419:comment[1] -&gt; ******67D</div>
       </div>
     </section>
 
@@ -112,11 +112,11 @@
         </article>
         <article class="card">
           <h3>30-Day Encrypted Undo Vault</h3>
-          <p>Dry-Run Preview is enabled by default. When Auto-Mask runs, original text is AES-256-GCM encrypted inside tenant <code>@forge/kvs</code> for 30 days with 1-click Admin Undo.</p>
+          <p>Dry-Run Preview is enabled by default. When Auto-Mask runs, pre-redaction text is AES-256-GCM encrypted (master key isolated via Forge KVS secret storage, native 30-day KVS TTL) inside your tenant with 1-click Admin Restore and immediate Purge Now.</p>
         </article>
         <article class="card">
           <h3>Checksum-Verified Detection</h3>
-          <p>Luhn credit-card validation, Mod-97 IBAN, weighted SG NRIC/FIN, SSA-validated US SSNs, and Shannon-entropy secret checks—plus text, log, CSV, JSON, and text-layer PDF scanning.</p>
+          <p>Luhn credit-card validation, Mod-97 IBAN, weighted SG NRIC/FIN, SSA-validated US SSNs, and Shannon-entropy secret checks—with rich-text ADF description &amp; comment auto-masking plus text, log, CSV, JSON, and text-layer PDF attachment scanning and SHA-256 Redaction Audit Logs.</p>
         </article>
       </div>
     </section>
@@ -134,57 +134,55 @@
     </section>
 
     <section id="pricing">
-      <h2>Predictable flat-bracket pricing (no `$8.55/user/mo` Guard tax)</h2>
-      <p class="sub">Billed cleanly via Atlassian Marketplace. Free forever for teams up to 10 Jira/JSM users.</p>
+      <h2>Simple progressive per-user pricing (~90% below Atlassian Guard Premium)</h2>
+      <p class="sub">Billed cleanly via Atlassian Marketplace (<code>Paid via Atlassian</code>) on standard Atlassian progressive user bands. Free forever for teams up to 10 Jira/JSM users. <strong>Every tier includes the complete VaultMask feature set</strong>—zero gated features.</p>
       <div class="price-grid">
         <div class="price-card">
-          <h3>Free Starter</h3>
+          <h3>1–10 Users</h3>
           <div class="price">$0 <span>/ forever</span></div>
           <ul class="list">
-            <li>1–10 Jira / JSM users</li>
-            <li>Unlimited Dry-Run secret &amp; PII scans</li>
-            <li>Manual single-ticket masking</li>
-            <li>30-day encrypted Undo Vault</li>
+            <li>Free Starter for small teams</li>
+            <li>$0/yr on Atlassian Marketplace</li>
+            <li>Complete v2.3.1 feature set included</li>
           </ul>
         </div>
         <div class="price-card featured">
-          <h3>Team</h3>
-          <div class="price">$390 <span>/ year</span></div>
+          <h3>11–100 Users</h3>
+          <div class="price">$0.90 <span>/ user / mo</span></div>
           <ul class="list">
-            <li>Up to 25 Jira / JSM users</li>
-            <li>Real-time JSM &amp; comment auto-masking</li>
-            <li>Luhn card + AWS/Stripe/GitHub rules</li>
-            <li>Custom allowlists &amp; 30-day Undo Vault</li>
+            <li>15 users: $135/yr (annual 10&times;)</li>
+            <li>25 users: $225/yr (annual 10&times;)</li>
+            <li>50 users: $450/yr (vs $4,275–$5,130 Guard)</li>
+            <li>100 users: $900/yr (annual 10&times;)</li>
           </ul>
         </div>
         <div class="price-card">
-          <h3>Growth</h3>
-          <div class="price">$990 <span>/ year</span></div>
+          <h3>101–250 Users</h3>
+          <div class="price">$0.70 <span>/ user / mo</span></div>
           <ul class="list">
-            <li>Up to 75 Jira / JSM users</li>
-            <li>Text, log, CSV, JSON &amp; text-PDF scanning</li>
-            <li>SHA-256 Redaction Audit Logs</li>
-            <li>Multi-project policy scoping</li>
+            <li>Marginal rate for seats 101–250</li>
+            <li>200 users: $1,600/yr (annual 10&times;)</li>
+            <li>No feature gating by seat tier</li>
           </ul>
         </div>
         <div class="price-card">
-          <h3>Org</h3>
-          <div class="price">$1,490 <span>/ year</span></div>
+          <h3>251–1,000 Users</h3>
+          <div class="price">$0.50 <span>/ user / mo</span></div>
           <ul class="list">
-            <li>Up to 250 Jira / JSM users</li>
-            <li>Clone-and-purge DSAR workflow guide</li>
-            <li>Weekly compliance posture digest</li>
-            <li>SOC 2 / ISO 27001 evidence export</li>
+            <li>Marginal rate for seats 251–1,000</li>
+            <li>300 users: $2,200/yr (annual 10&times;)</li>
+            <li>Annual = 10&times; monthly progressive total</li>
           </ul>
         </div>
       </div>
+      <p class="sub" style="margin-top:1.25rem;margin-bottom:0;font-size:0.92rem;"><strong>Included on every tier (<code>v2.3.1</code>):</strong> Dry-Run Preview default · real-time Jira/JSM rich-text ADF description &amp; comment auto-masking · supported text, log, CSV, JSON, and text-layer PDF attachment scanning · 30-day AES-256-GCM Undo Vault (<code>@forge/kvs</code> secret storage + native 30-day TTL) with 1-click Admin Restore &amp; Purge Now · SHA-256 <strong>Redaction Audit Logs</strong>.</p>
     </section>
 
     <section id="disclosure">
       <h2>Transparent Engineering &amp; Platform Disclosures</h2>
       <div class="callout">
-        <p style="margin-top:0;"><strong>Jira Cloud Changelog Immutability (<code>JRACLOUD-78612</code>) &amp; Residual Exposure:</strong> VaultMask provides <strong>continuous JSM exposure containment</strong>, not comprehensive GDPR Article 17 erasure. Jira Cloud's REST API v3 does not allow third-party apps to edit or delete immutable issue changelog history entries, and pre-redaction snapshots remain encrypted in your tenant Undo Vault for up to 30 days (unless purged immediately). VaultMask masks live issue descriptions, comments, and supported text attachments, logs a SHA-256 <strong>Redaction Audit Log</strong>, and provides an optional clone-and-delete guidance checklist with link warnings. Leaked API keys/secrets should still be rotated, and database-level Jira history redaction requires Atlassian Guard Premium.</p>
-        <p style="margin-bottom:0;"><strong>Attachment Scope (v1):</strong> To maintain strict <code>Runs on Atlassian</code> zero-egress compliance and predictable Forge execution speed, v1 scans plain text, <code>.log</code>, <code>.csv</code>, <code>.json</code>, <code>.env</code>, <code>.xml</code>, and text-layer PDFs. Binary image/screenshot OCR is intentionally excluded from v1.</p>
+        <p style="margin-top:0;"><strong>Jira Cloud Changelog Immutability (<code>JRACLOUD-78612</code>) &amp; Residual Exposure:</strong> VaultMask provides <strong>continuous JSM exposure containment</strong>, not comprehensive GDPR Article 17 erasure. Jira Cloud's REST API v3 does not allow third-party apps to edit or delete immutable issue changelog history entries, and pre-redaction snapshots remain encrypted in your tenant Undo Vault for up to 30 days (unless purged immediately with Admin Purge Now). VaultMask masks live issue descriptions and comments, scans supported text attachments, and logs SHA-256 <strong>Redaction Audit Logs</strong> (retained 90 days in tenant storage). Leaked API keys/secrets should still be rotated, and database-level Jira history redaction requires Atlassian Guard Premium.</p>
+        <p style="margin-bottom:0;"><strong>Attachment Scope (v2.3.1):</strong> To maintain strict <code>Runs on Atlassian</code> zero-egress compliance and predictable Forge execution speed, v2.3.1 scans plain text, <code>.log</code>, <code>.csv</code>, <code>.json</code>, <code>.env</code>, <code>.xml</code>, and text-layer PDFs. Binary image/screenshot OCR is intentionally excluded.</p>
       </div>
     </section>
   </main>

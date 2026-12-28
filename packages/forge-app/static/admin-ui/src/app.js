@@ -61,10 +61,16 @@ function renderEntries(entries) {
     }
 
     const actionTd = document.createElement("td");
+    const isExpired = Boolean(entry.expiresAt && Date.parse(entry.expiresAt) < Date.now());
     if (entry.restoredAt) {
       const span = document.createElement("span");
       span.className = "pill";
       span.textContent = `Restored ${formatDate(entry.restoredAt)}`;
+      actionTd.appendChild(span);
+    } else if (isExpired) {
+      const span = document.createElement("span");
+      span.className = "pill";
+      span.textContent = "Expired";
       actionTd.appendChild(span);
     } else {
       const btn = document.createElement("button");

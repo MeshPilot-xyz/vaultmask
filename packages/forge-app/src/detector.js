@@ -105,8 +105,11 @@ export function shannonEntropy(str) {
 
 export function maskValue(raw) {
   if (!raw) return "[REDACTED]";
-  const trimmed = raw.trim();
-  if (trimmed.length <= 8) return "[REDACTED]";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "[REDACTED]";
+  if (trimmed.length <= 6) return "******";
+  if (trimmed.length <= 12) return `${"*".repeat(trimmed.length - 3)}${trimmed.slice(-3)}`;
+  if (trimmed.length <= 16) return `${"*".repeat(trimmed.length - 4)}${trimmed.slice(-4)}`;
   return `${trimmed.slice(0, 4)}${"*".repeat(Math.min(12, trimmed.length - 8))}${trimmed.slice(-4)}`;
 }
 
@@ -151,7 +154,7 @@ const DEFAULT_RULES = [
     category: "SECRET",
     severity: "CRITICAL",
     label: "PEM Private Key Block",
-    regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]{10,4000}?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
+    regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]{10,16384}?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
   },
   {
     id: "database_uri_credentials",
@@ -224,7 +227,9 @@ const DEFAULT_RULES = [
 export function scanText(text, options = {}) {
   if (typeof text !== "string" || text.length === 0) return [];
   const allowlist = (options.allowlist || []).map((pat) =>
-    pat instanceof RegExp ? pat : new RegExp(pat, "i"),
+    pat instanceof RegExp
+      ? new RegExp(pat.source, pat.flags.replace(/[gy]/g, ""))
+      : new RegExp(pat, "i"),
   );
   const disabledRules = new Set(options.disabledRules || []);
   const includeRaw = Boolean(options.includeRaw);
@@ -247,6 +252,8 @@ export function scanText(text, options = {}) {
       if (rule.validate && !rule.validate(match)) continue;
 
       seenSpans.add(spanKey);
+      const previewSource =
+        rule.id === "generic_secret_assignment" && match[1] ? match[1] : raw;
       const item = {
         ruleId: rule.id,
         category: rule.category,
@@ -254,7 +261,7 @@ export function scanText(text, options = {}) {
         label: rule.label,
         start,
         end,
-        maskedPreview: maskValue(raw),
+        maskedPreview: maskValue(previewSource),
       };
       if (includeRaw) item.raw = raw;
       findings.push(item);
@@ -293,20 +300,194 @@ export function redactText(text, options = {}) {
   return { redactedText: out, findings, changed: true };
 }
 
+const INLINE_BEARING_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
+
+function collectInlineContent(nodes, linkHrefs) {
+  let text = "";
+  for (const child of nodes) {
+    if (!child || typeof child !== "object") continue;
+    if (typeof child.text === "string") {
+      text += child.text;
+      if (Array.isArray(child.marks)) {
+        for (const mark of child.marks) {
+          if (typeof mark?.attrs?.href === "string" && mark.attrs.href) {
+            linkHrefs.push(mark.attrs.href);
+          }
+        }
+      }
+    } else if (child.type === "hardBreak") {
+      text += "\n";
+    } else if (typeof child.attrs?.url === "string" && child.attrs.url) {
+      text += ` ${child.attrs.url} `;
+    } else if (Array.isArray(child.content)) {
+      text += collectInlineContent(child.content, linkHrefs);
+    }
+  }
+  return text;
+}
+
 /**
  * Extract plain text from Jira Cloud Atlassian Document Format (ADF) nodes recursively.
+ * Joins inline siblings without inserting newlines so secrets split across marks stay intact,
+ * and surfaces URLs from card attrs.url and link marks attrs.href for scanning.
  */
 export function extractTextFromAdf(node) {
   if (!node) return "";
   if (typeof node === "string") return node;
   if (Array.isArray(node)) return node.map(extractTextFromAdf).filter(Boolean).join("\n");
   if (typeof node === "object") {
+    if (node.type === "hardBreak") return "\n";
+    if (INLINE_BEARING_BLOCKS.has(node.type)) {
+      const linkHrefs = [];
+      const inlineText = Array.isArray(node.content)
+        ? collectInlineContent(node.content, linkHrefs)
+        : "";
+      const parts = [];
+      if (inlineText) parts.push(inlineText);
+      if (linkHrefs.length > 0) parts.push(linkHrefs.join("\n"));
+      return parts.join("\n");
+    }
     const parts = [];
-    if (typeof node.text === "string") parts.push(node.text);
-    if (Array.isArray(node.content)) parts.push(extractTextFromAdf(node.content));
+    if (typeof node.text === "string") {
+      parts.push(node.text);
+      if (Array.isArray(node.marks)) {
+        for (const mark of node.marks) {
+          if (typeof mark?.attrs?.href === "string" && mark.attrs.href) {
+            parts.push(mark.attrs.href);
+          }
+        }
+      }
+    }
+    if (typeof node.attrs?.url === "string" && node.attrs.url) {
+      parts.push(` ${node.attrs.url} `);
+    }
+    if (Array.isArray(node.content)) {
+      const childText = node.content.map(extractTextFromAdf).filter(Boolean).join("\n");
+      if (childText) parts.push(childText);
+    }
     return parts.filter(Boolean).join("\n");
   }
   return "";
+}
+
+/**
+ * Redact secrets/PII inside a Jira Cloud ADF document while preserving full rich-text structure,
+ * marks, attrs, mentions, tables, codeBlock language, panels, and lists.
+ * Handles secrets split across adjacent text sibling nodes and drops any emptied text nodes
+ * (Jira ADF v1 forbids empty text nodes).
+ */
+export function redactAdf(adfNode, options = {}) {
+  if (typeof adfNode === "string") {
+    const res = redactText(adfNode, options);
+    return { redactedAdf: res.redactedText, findings: res.findings, changed: res.changed };
+  }
+  if (!adfNode || typeof adfNode !== "object") {
+    return { redactedAdf: adfNode, findings: [], changed: false };
+  }
+
+  const clone = structuredClone(adfNode);
+  const allFindings = [];
+  let changed = false;
+
+  const redactAttrsAndMarks = (node) => {
+    if (node.attrs && typeof node.attrs.url === "string") {
+      const res = redactText(node.attrs.url, options);
+      if (res.changed) {
+        node.attrs.url = res.redactedText;
+        allFindings.push(...res.findings);
+        changed = true;
+      }
+    }
+    if (Array.isArray(node.marks)) {
+      for (const mark of node.marks) {
+        if (mark?.attrs && typeof mark.attrs.href === "string") {
+          const res = redactText(mark.attrs.href, options);
+          if (res.changed) {
+            mark.attrs.href = res.redactedText;
+            allFindings.push(...res.findings);
+            changed = true;
+          }
+        }
+      }
+    }
+  };
+
+  const redactTextRun = (runNodes) => {
+    const segments = [];
+    let joined = "";
+    for (const textNode of runNodes) {
+      redactAttrsAndMarks(textNode);
+      const start = joined.length;
+      joined += textNode.text;
+      segments.push({ node: textNode, start, end: joined.length });
+    }
+
+    const runFindings = scanText(joined, { ...options, includeRaw: false });
+    if (runFindings.length === 0) {
+      return runNodes;
+    }
+
+    changed = true;
+    allFindings.push(...runFindings);
+
+    // Replace spans from end to start so earlier offsets inside each node remain exact.
+    for (let fi = runFindings.length - 1; fi >= 0; fi -= 1) {
+      const f = runFindings[fi];
+      const replacement = `[REDACTED:${f.ruleId.toUpperCase()}]`;
+      let placedReplacement = false;
+
+      for (const seg of segments) {
+        if (seg.end <= f.start || seg.start >= f.end) continue;
+        const localStart = Math.max(0, f.start - seg.start);
+        const localEnd = Math.min(seg.end - seg.start, f.end - seg.start);
+        const insert = placedReplacement ? "" : replacement;
+        seg.node.text =
+          seg.node.text.slice(0, localStart) + insert + seg.node.text.slice(localEnd);
+        placedReplacement = true;
+      }
+    }
+
+    // Jira ADF v1 forbids empty text nodes.
+    return runNodes.filter((n) => n.text.length > 0);
+  };
+
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    redactAttrsAndMarks(node);
+    if (!Array.isArray(node.content)) return;
+
+    const nextContent = [];
+    let i = 0;
+    while (i < node.content.length) {
+      const child = node.content[i];
+      if (child && child.type === "text" && typeof child.text === "string") {
+        const run = [];
+        while (
+          i < node.content.length &&
+          node.content[i] &&
+          node.content[i].type === "text" &&
+          typeof node.content[i].text === "string"
+        ) {
+          run.push(node.content[i]);
+          i += 1;
+        }
+        nextContent.push(...redactTextRun(run));
+      } else {
+        walk(child);
+        nextContent.push(child);
+        i += 1;
+      }
+    }
+    node.content = nextContent;
+  };
+
+  if (clone.type === "text" && typeof clone.text === "string") {
+    redactTextRun([clone]);
+  } else {
+    walk(clone);
+  }
+
+  return { redactedAdf: clone, findings: allFindings, changed };
 }
 
 export { DEFAULT_RULES };
